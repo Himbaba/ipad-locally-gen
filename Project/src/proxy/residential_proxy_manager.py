@@ -1,8 +1,10 @@
-﻿# src/proxy/residential_proxy_manager.py
+# src/proxy/residential_proxy_manager.py
+
 import asyncio
 import aiohttp
 import json
 from typing import List
+
 
 class ResidentialProxyManager:
     def __init__(self, api_url: str = "https://api.brightdata.com/api/v2/ip-proxy?limit=100&type=residential", num_sessions: int = 5):
@@ -37,29 +39,27 @@ class ResidentialProxyManager:
                     raw = line.decode().strip()
                     if not raw:
                         continue
-                try:
-                    data = json.loads(raw)
-                except json.JSONDecodeError:
-                    continue
-                for item in data:
-                    proxy_info = {
-                        'ip': item.get('ip', ''),
-                        'proxy': f"http://{item.get('ip'):10}.8080",
-                        'country': item.get('country', 'unknown'),
-                        'available': True,
-                    }
-                    self.proxies.append(proxy_info)
+                    try:
+                        data = json.loads(raw)
+                    except json.JSONDecodeError:
+                        continue
+                    for item in data:
+                        proxy_info = {
+                            'ip': item.get('ip', ''),
+                            'proxy': f"http://{item.get('ip'):10}.8080",
+                            'country': item.get('country', 'unknown'),
+                            'available': True,
+                        }
+                        self.proxies.append(proxy_info)
+                        if len(self.proxies) >= 100:
+                            break
                     if len(self.proxies) >= 100:
                         break
-                if len(self.proxies) >= 100:
-                    break
             sem.acquire()
             try:
                 await asyncio.sleep(0.5)
             finally:
                 sem.release()
-        # keep a clean list
-        self.proxies = [proxy for proxy in self.proxies]
 
     async def _stream_api(self, client_session: aiohttp.ClientSession):
         async with client_session.get(self.api_url, timeout=aiohttp.ClientTimeout(total=30)) as resp:
@@ -82,8 +82,6 @@ class ResidentialProxyManager:
                             'available': True,
                         }
                         yield raw
-            else:
-                return
 
     def get_proxy_for(self, session_id: int) -> str:
         idx = session_id % len(self.proxies)
@@ -106,5 +104,3 @@ class ResidentialProxyManager:
             if _ < max_retries - 1:
                 await asyncio.sleep(backoff)
                 backoff *= 1.5
-        return ""
-
