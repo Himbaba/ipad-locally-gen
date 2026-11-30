@@ -4,7 +4,7 @@ import uuid
 import random
 from datetime import datetime
 
-from playwright.async_api import async_playwright, Chromium
+from playwright.async_api import async_playwright
 
 class BehavioralSimulator:
     def __init__(self, video_url: str, headless: bool = False, total_watch_seconds: float = 60.0):
@@ -41,8 +41,9 @@ class BehavioralSimulator:
             scroll_steps += 1
             await asyncio.sleep(random.uniform(scroll_interval, scroll_interval + 1))
         await page.evaluate("window.scrollTo(0, 0)")
+        
 
-        # Pause/rewind distribution
+        '''# Pause/rewind distribution
         for start_sec in range(0, int(self.total_watch_seconds), 5):
             r = random.random()
             if r < 0.60:
@@ -60,7 +61,35 @@ class BehavioralSimulator:
             rewind_time = random.choice([3.0, 5.0, 7.0])
             await page.evaluate(f"setTimeout(function(ts)={{window.setTimeout(ts, {{rewind: rewind_time, duration: {duration: {duration} }}})}}", {start_sec})")
             await asyncio.sleep(rewind_time)
-            await page.wait_for_timeout(duration - 1)
+            await page.wait_for_timeout(duration - 1)'''
+
+        # Timing distribution
+        for start_sec in range(0, int(self.total_watch_seconds), 5):
+
+            r = random.random()
+
+            if r < 0.60:
+                duration = 15.0
+            elif r < 0.90:
+                duration = 7.5
+            else:
+                duration = 2.0
+
+            end_sec = start_sec + duration
+
+            if end_sec > self.total_watch_seconds:
+                break
+
+            pause_time = random.uniform(1.0, 4.0)
+
+            await asyncio.sleep(pause_time)
+
+            rewind_time = random.choice([3.0, 5.0, 7.0])
+
+            await asyncio.sleep(rewind_time)
+
+            await page.wait_for_timeout(int((duration - 1) * 1000))
+
 
         # Like/comment after 10-15s
         min_watch = 12

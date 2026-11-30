@@ -5,7 +5,8 @@ import random
 import base64
 import io
 import zlib
-from playwright.async_api import async_playwright, Chromium
+from playwright.async_api import async_playwright, Browser
+from playwright.async_api import ChromiumBrowserContext
 
 class BrowserFingerprinter:
     def __init__(self, num_sessions: int = 5, headless: bool = False):
@@ -41,10 +42,21 @@ class BrowserFingerprinter:
     def set_cookie(self, page: object, name: str, value: str):
         page.evaluate(f"({name}: '{value}')")
 
-    async def create_browser(self):
-        async with async_playwright() as p:
-            browser = await p.chromium.launch(headless=self.headless)
-            return browser
+
+#    async def create_browser(self):
+#        async with async_playwright() as p:
+#            browser = await p.chromium.launch(headless=self.headless)
+#            return browser
+
+
+    async def create_browser(self) -> Browser:
+        self.playwright = await async_playwright().start()
+
+        browser = await self.playwright.chromium.launch(
+            headless=self.headless
+        )
+
+        return browser
 
     async def run_session(self, video_url: str, session_id: str):
         browser = await self.create_browser()
